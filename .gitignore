@@ -6,3 +6,6 @@
 !/storage/sessions/.gitkeep
 /storage/*.log
 scripts/.nat-state
+
+# Independent repository for the lab7 Lambda function.
+/lambda/timecapsule-mailer/
