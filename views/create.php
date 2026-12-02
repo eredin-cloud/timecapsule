@@ -35,7 +35,7 @@
     <div class="<?= field_class($errors, 'recipient_email') ?>">
       <label for="recipient_email">Recipient email <span class="optional">(optional)</span></label>
       <input type="email" id="recipient_email" name="recipient_email" value="<?= e($old['recipient_email']) ?>"<?= field_aria($errors, 'recipient_email', true) ?>>
-      <span class="hint" id="recipient_email-hint">We will notify this address when the capsule opens. Leave empty to notify yourself.</span>
+      <span class="hint" id="recipient_email-hint">Address shown in the opening notification. Leave empty to use your email.</span>
       <?= field_error($errors, 'recipient_email') ?>
     </div>
 

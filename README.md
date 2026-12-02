@@ -162,32 +162,19 @@ local time; the app stores UTC and shows times in the visitor's time zone.
   (`time_tag()` in `src/helpers.php`). `public/js/app.js` rewrites the text in the visitor's
   local time; without JavaScript the UTC text stays.
 - Sealed capsules show a countdown: "Opens in N days", "Opens in N hours", "Opens in N minutes",
-  or "Opening soon…" when the time has passed but no request has opened the capsule yet.
+  or "Opening soon…" while a due capsule is waiting for the scheduled opener.
 - The calendar and time picker is [flatpickr](https://flatpickr.js.org) (MIT license). Its
   files are vendored in `public/vendor/flatpickr` (no build step, no CDN). If they fail to load,
   the browser's own date-time field is used.
 
 ## How capsules open
 
-When a capsule's open time has passed, the next page request opens it and adds an "is now open"
-notification. No cron job or background worker is needed.
+EventBridge Scheduler invokes `timecapsule-dev-opener` every minute. The function opens due
+capsules and stores their in-app notifications in one PostgreSQL transaction. Lambda sends its
+successful invocation record to SNS. The web app displays the state recorded in PostgreSQL.
 
-`public/index.php` calls `open_due_capsules()` (in `src/capsules.php`) at the start of every
-request except `GET /health` and static files, before any page is rendered. It runs one
-`UPDATE ... RETURNING` statement, which only returns the capsules it changed, so two requests at
-the same moment never open the same capsule twice.
-
-Quick test: make a capsule due in the database, then reload the page. With Docker:
-
-```bash
-docker compose exec db psql -U timecapsule -c "UPDATE capsules SET open_at = NOW() - interval '1 minute'"
-```
-
-Or run this SQL in any database client:
-
-```sql
-UPDATE capsules SET open_at = NOW() - interval '1 minute';
-```
+See [Lab 7, task 8](docs/lab7/README.md#задание-8-открытие-капсул-по-расписанию)
+for deployment and [event formats](docs/events.md) for the SNS subscription filters.
 
 ## Deploying to an Ubuntu server
 

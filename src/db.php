@@ -52,9 +52,3 @@ function db_problem_hint(Throwable $e): ?string
     }
     return null;
 }
-
-// Current time as a string for SQL, e.g. "2026-09-17 14:05:00" (UTC).
-function now_utc(): string
-{
-    return gmdate('Y-m-d H:i:s');
-}

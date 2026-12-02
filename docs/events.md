@@ -1,6 +1,6 @@
 # События TimeCapsule
 
-Контракт событий для ЛР7. Издатели публикуют JSON в стандартную тему SNS `timecapsule-dev-events` региона `eu-central-1`. Очередь `timecapsule-dev-mail` подписана на тему с Raw message delivery: будущий обработчик получает JSON события непосредственно в `Records[i].body` SQS-события Lambda.
+Контракт событий для ЛР7. Стандартная тема SNS `timecapsule-dev-events` в `eu-central-1` принимает события о запечатывании от веб-приложения и записи успешных вызовов от службы Lambda. Очередь mailer получает события о запечатывании с Raw message delivery. Mailer читает JSON из `Records[i].body`.
 
 В задании 6 mailer развёрнут и проверен отправкой двух одинаковых сообщений непосредственно в SQS. В задании 7 веб-приложение публикует события в тему, заданную переменной `SNS_TOPIC_ARN`.
 
@@ -74,6 +74,55 @@ WHERE c.id = :capsule_id;
 
 ## Подписка очереди
 
-Для `timecapsule-dev-mail` выбран Raw message delivery, чтобы избежать дополнительного разбора SNS-обёртки. Фильтр подписки очереди на этапе задания 5 не задаётся: тема станет общей точкой публикации событий приложения, а разбор поддерживаемых событий будет реализован в mailer.
+Подписке очереди mailer (в AWS `timecapusle-dev-mail`) нужны `RawMessageDelivery = true`, `FilterPolicyScope = MessageBody` и этот фильтр:
 
-Дополнительные SNS MessageAttributes для `capsule.sealed` сейчас не требуются: тип уже присутствует в JSON-теле. Форматы других событий и результата вызова opener через Lambda Destination будут добавлены по условиям следующих заданий; они не объявляются совместимыми с этим телом без отдельного описания.
+```json
+{"event_type": ["capsule.sealed"]}
+```
+
+## `capsule.opened`, версия 1
+
+`timecapsule-dev-opener` открывает капсулы, срок которых наступил, и добавляет уведомления в `notifications` в одной транзакции. После успешного асинхронного вызова служба Lambda публикует запись вызова в SNS через `OnSuccess`. Пример тела сообщения:
+
+```json
+{
+  "version": "1.0",
+  "timestamp": "2026-12-02T09:05:12.321Z",
+  "requestContext": {
+    "requestId": "a7c654fc-a718-4ff3-a085-e17903d12345",
+    "functionArn": "arn:aws:lambda:eu-central-1:123456789012:function:timecapsule-dev-opener:$LATEST",
+    "condition": "Success",
+    "approximateInvokeCount": 1
+  },
+  "requestPayload": {},
+  "responseContext": {"statusCode": 200, "executedVersion": "$LATEST"},
+  "responsePayload": {
+    "event_type": "capsule.opened",
+    "opened_count": 1,
+    "opened_capsules": [
+      {
+        "schema_version": 1,
+        "event_id": "capsule.opened:101",
+        "event_type": "capsule.opened",
+        "occurred_at": "2026-12-02T09:05:12.304233Z",
+        "capsule_id": 101
+      }
+    ]
+  }
+}
+```
+
+`opened_capsules` содержит только капсулы, открытые этим вызовом. Каждая запись использует стабильный `event_id` вида `capsule.opened:<capsule_id>`, положительный целый `capsule_id` и время `occurred_at` из `capsules.opened_at` в UTC в формате RFC 3339. `opened_count` равен длине списка. За один вызов открывается до 500 капсул, чтобы запись укладывалась в лимит SNS. Остальные обрабатываются следующими вызовами.
+
+Успешная проверка без открытий тоже отправляет запись в тему. В таком случае `opened_count` равен `0`, а `opened_capsules` равен `[]`. У записи вызова нет SNS MessageAttributes. Для email-подписки установите `FilterPolicyScope = MessageBody` и фильтр:
+
+```json
+{
+  "responsePayload": {
+    "event_type": ["capsule.opened"],
+    "opened_count": [{"numeric": [">", 0]}]
+  }
+}
+```
+
+Подписка получает одно письмо на непустой пакет. Список капсул находится в `responsePayload.opened_capsules`. Внутренние уведомления читает веб-приложение из `notifications`. Если SNS не получил запись, открытие и внутренние уведомления уже сохранены в PostgreSQL.

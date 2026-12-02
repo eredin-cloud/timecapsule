@@ -2,15 +2,6 @@
 
 use Aws\Sns\SnsClient;
 
-// Write an opening notification directly from open_due_capsules().
-function notify_insert(int $capsuleId, int $userId, string $recipient, string $message): void
-{
-    db_query(
-        'INSERT INTO notifications (capsule_id, user_id, recipient, message) VALUES (?, ?, ?, ?)',
-        [$capsuleId, $userId, $recipient, $message]
-    );
-}
-
 // Queue a sealing notification after the capsule has been saved.
 function publish_capsule_sealed(array $capsule): void
 {

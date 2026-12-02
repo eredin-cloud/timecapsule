@@ -1,6 +1,5 @@
 <?php
-// GET /notifications — the "e-mails" the app would have sent (rows written by mailer.php
-// and open_due_capsules()).
+// GET /notifications — in-app notices written by the mailer and opener Lambda functions.
 function notifications_index(): void
 {
     $user = require_user();
