@@ -52,12 +52,18 @@ function capsules_store(): void
     $data['user_id'] = (int) $user['id'];
     $capsule = capsule_create($data);
 
-    // 3. "Send" the confirmation e-mail. This is the slow part of the request (see mailer.php).
-    $recipient = $capsule['recipient_email'] ?? $user['email'];
-    $text = sprintf('Capsule "%s" was sealed for you until %s.', $capsule['title'], format_utc($capsule['open_at']));
-    mail_send($capsule, $recipient, $text);
+    // The capsule is saved even if publication fails.
+    try {
+        publish_capsule_sealed($capsule);
+        flash('success', 'Capsule sealed.');
+    } catch (RuntimeException $error) {
+        $reason = $error instanceof \Aws\Exception\AwsException
+            ? ($error->getAwsErrorCode() ?? $error::class)
+            : $error->getMessage();
+        error_log(sprintf('Failed to publish capsule.sealed for capsule %d: %s', $capsule['id'], $reason));
+        flash('error', 'Capsule sealed. We could not confirm that its notification was queued.');
+    }
 
-    flash('success', 'Capsule sealed.');
     redirect('/capsules/' . $capsule['id']);
 }
 

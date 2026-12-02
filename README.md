@@ -139,7 +139,7 @@ set in `docker-compose.yml`. The code reads every setting with `config()` in
 | `DYNAMODB_SESSION_TABLE` | Required | Shared session table; partition key `id` (String), TTL attribute `expires`. Example: `timecapsule-dev-sessions`. |
 | `UPLOAD_DIR` | `storage/uploads` | Upload folder. A relative path starts at the project root. |
 | `MAX_UPLOAD_MB` | `5` | Maximum attachment size, in MB |
-| `MAIL_DELAY_SECONDS` | `3` | How long the simulated "send e-mail" step takes |
+| `SNS_TOPIC_ARN` | Required for notification publishing | ARN of the SNS topic that receives `capsule.sealed` events. |
 | `AUTH_ENABLED` | `true` | `false`: no login, everybody is the built-in **Guest** user |
 
 PHP's own upload limits must be a bit larger than `MAX_UPLOAD_MB`, so that the app can show its

@@ -1,12 +1,8 @@
 <?php
-// Simulated e-mail.
-//
-// The app does not really send e-mails. mail_send() waits a few seconds (like a slow
-// mail server) and then writes a row to the "notifications" table, which is shown on
-// the Notifications page. The wait happens inside the web request, so "Seal capsule"
-// takes about MAIL_DELAY_SECONDS.
 
-// Write one notification row directly (no delay). Also used by open_due_capsules().
+use Aws\Sns\SnsClient;
+
+// Write an opening notification directly from open_due_capsules().
 function notify_insert(int $capsuleId, int $userId, string $recipient, string $message): void
 {
     db_query(
@@ -15,13 +11,29 @@ function notify_insert(int $capsuleId, int $userId, string $recipient, string $m
     );
 }
 
-// "Send" an e-mail about a capsule to $recipient.
-function mail_send(array $capsule, string $recipient, string $message): void
+// Queue a sealing notification after the capsule has been saved.
+function publish_capsule_sealed(array $capsule): void
 {
-    $delaySeconds = (float) config('MAIL_DELAY_SECONDS', '3');
-    if ($delaySeconds > 0) {
-        usleep((int) ($delaySeconds * 1_000_000)); // pretend we talk to a slow mail server
+    $topicArn = config('SNS_TOPIC_ARN');
+    if ($topicArn === null) {
+        throw new RuntimeException('SNS_TOPIC_ARN is not configured.');
     }
 
-    notify_insert((int) $capsule['id'], (int) $capsule['user_id'], $recipient, $message);
+    $capsuleId = (int) $capsule['id'];
+    $event = [
+        'schema_version' => 1,
+        'event_id' => 'capsule.sealed:' . $capsuleId,
+        'event_type' => 'capsule.sealed',
+        'occurred_at' => to_utc($capsule['created_at'])->format('Y-m-d\TH:i:s.u\Z'),
+        'capsule_id' => $capsuleId,
+    ];
+
+    $sns = new SnsClient([
+        'region' => config('AWS_REGION', 'eu-central-1'),
+        'version' => '2010-03-31',
+    ]);
+    $sns->publish([
+        'TopicArn' => $topicArn,
+        'Message' => json_encode($event, JSON_THROW_ON_ERROR),
+    ]);
 }
