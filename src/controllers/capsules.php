@@ -90,7 +90,34 @@ function capsules_show(string $id): void
         'nav' => $isOwner ? 'home' : 'wall',
         'capsule' => $capsule,
         'isOwner' => $isOwner,
+        'shareRecipient' => config('SES_FROM_EMAIL') === null ? null : capsule_link_recipient($capsule, $user),
     ]);
+}
+
+// POST /capsules/{id}/send-link
+function capsules_send_link(string $id): void
+{
+    $user = current_user();
+    $capsule = find_visible_capsule($id, $user);
+    $recipient = capsule_link_recipient($capsule, $user);
+    if ($recipient === null) {
+        abort(404);
+    }
+
+    $capsuleId = (int) $capsule['id'];
+    try {
+        $messageId = send_capsule_link_email($capsuleId, $recipient);
+        error_log(sprintf('SES accepted the link for capsule %d (MessageId: %s)', $capsuleId, $messageId));
+        flash('success', 'Link email accepted for delivery.');
+    } catch (RuntimeException | InvalidArgumentException $error) {
+        $reason = $error instanceof \Aws\Exception\AwsException
+            ? ($error->getAwsErrorCode() ?? $error::class)
+            : $error::class;
+        error_log(sprintf('Failed to email the link for capsule %d: %s', $capsuleId, $reason));
+        flash('error', 'Could not send the link email. Please try again later.');
+    }
+
+    redirect('/capsules/' . $capsuleId);
 }
 
 // GET /capsules/{id}/file

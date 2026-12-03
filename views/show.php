@@ -1,5 +1,5 @@
 <?php
-// One capsule. Variables: $capsule, $isOwner
+// One capsule. Variables: $capsule, $isOwner, $shareRecipient
 $id = (int) $capsule['id'];
 $hasFile = $capsule['file_path'] !== null;
 ?>
@@ -46,6 +46,12 @@ $hasFile = $capsule['file_path'] !== null;
 <?php if ($hasFile || $isOwner): ?>
 
     <div class="actions">
+<?php if ($shareRecipient !== null): ?>
+      <form method="post" action="/capsules/<?= $id ?>/send-link">
+        <?= csrf_field() ?>
+        <button class="btn btn-secondary" type="submit" title="Send to <?= e($shareRecipient) ?>">Send link</button>
+      </form>
+<?php endif; ?>
 <?php if ($hasFile): ?>
       <a class="btn btn-secondary" href="/capsules/<?= $id ?>/file?download=1">
         <?= icon('download') ?>
