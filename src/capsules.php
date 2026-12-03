@@ -85,6 +85,17 @@ function capsule_can_view(array $capsule, ?array $user): bool
         || ($capsule['is_public'] && capsule_is_opened($capsule));
 }
 
+function capsule_link_recipient(array $capsule, ?array $user): ?string
+{
+    if (!auth_enabled() || !capsule_is_owner($capsule, $user)
+        || !$capsule['is_public'] || !capsule_is_opened($capsule)) {
+        return null;
+    }
+
+    $recipient = $capsule['recipient_email'] ?? '';
+    return filter_var($recipient, FILTER_VALIDATE_EMAIL) === false ? null : $recipient;
+}
+
 function capsule_is_image(array $capsule): bool
 {
     return $capsule['file_mime'] !== null && str_starts_with($capsule['file_mime'], 'image/');

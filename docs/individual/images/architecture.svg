@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1260" viewBox="0 0 1920 1260" role="img" aria-labelledby="title description">
+  <title id="title">TimeCapsule · Архитектура с Amazon SES</title>
+  <desc id="description">ALB направляет запросы на серверы EC2 в двух публичных подсетях. Приложение использует S3, DynamoDB и RDS и публикует события о запечатывании в SNS. SNS передаёт их в SQS для Lambda mailer. Необработанные сообщения переходят в DLQ. EventBridge Scheduler ежеминутно вызывает Lambda opener. Обе функции подключены к приватным подсетям и работают с RDS. Результат opener отправляет служба Lambda через назначение OnSuccess. SNS доставляет по электронной почте только непустые события открытия. Отдельно владелец открытой публичной капсулы может отправить сохранённому получателю письмо со ссылкой через Amazon SES.</desc>
+  <defs>
+    <marker id="arrow-web" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M1 1L9 5L1 9" fill="none" stroke="#4b6075" stroke-width="1.5"/>
+    </marker>
+    <marker id="arrow-db" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M1 1L9 5L1 9" fill="none" stroke="#147d7c" stroke-width="1.5"/>
+    </marker>
+    <marker id="arrow-event" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M1 1L9 5L1 9" fill="none" stroke="#913472" stroke-width="1.5"/>
+    </marker>
+    <marker id="arrow-schedule" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M1 1L9 5L1 9" fill="none" stroke="#92531e" stroke-width="1.5"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #223449; }
+      .title { font-size: 36px; font-weight: 700; }
+      .subtitle { font-size: 20px; fill: #52667b; }
+      .group { font-size: 20px; font-weight: 650; }
+      .service { font-size: 21px; font-weight: 650; }
+      .detail { font-size: 17px; fill: #465d73; }
+      .small { font-size: 15px; fill: #465d73; }
+      .tag { font-size: 15px; font-weight: 600; }
+      .box { stroke-width: 1.6; }
+      .event-text { fill: #823065; }
+      .db-text { fill: #126e6d; }
+      .schedule-text { fill: #864b1b; }
+      .flow { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+      .web { stroke: #4b6075; marker-end: url(#arrow-web); }
+      .db { stroke: #147d7c; marker-end: url(#arrow-db); }
+      .event { stroke: #913472; marker-end: url(#arrow-event); }
+      .schedule { stroke: #92531e; marker-end: url(#arrow-schedule); stroke-dasharray: 8 6; }
+      .redrive { stroke-dasharray: 8 6; }
+    </style>
+  </defs>
+
+  <rect width="1920" height="1260" rx="12" fill="#f6f8fc"/>
+  <text class="title" x="48" y="60">TimeCapsule · Индивидуальная работа</text>
+  <text class="subtitle" x="48" y="92">Отправка ссылки на открытую публичную капсулу через Amazon SES</text>
+
+  <rect class="box" x="204" y="122" width="1462" height="1064" rx="16" fill="#fff" stroke="#344254"/>
+  <text class="group" x="226" y="153">AWS Cloud</text>
+  <rect class="box" x="220" y="166" width="1429" height="1004" rx="12" fill="none" stroke="#40938f" stroke-dasharray="8 6"/>
+  <text class="tag db-text" x="242" y="192">Europe (Frankfurt) · eu-central-1</text>
+  <rect class="box" x="247" y="209" width="692" height="889" rx="12" fill="#fdfbff" stroke="#9b73c5"/>
+  <text class="group" x="270" y="240">VPC timecapsule-dev-vpc · 10.5.0.0/16</text>
+
+  <rect class="box" x="271" y="259" width="643" height="349" rx="11" fill="#f3f7eb" stroke="#94aa64"/>
+  <text class="group" x="293" y="289">Публичные подсети · public-a и public-b</text>
+  <rect class="box" x="291" y="403" width="603" height="149" rx="10" fill="#fffcf7" stroke="#c99852" stroke-dasharray="7 5"/>
+  <text class="tag schedule-text" x="590" y="430" text-anchor="middle">EC2 Auto Scaling · timecapsule-dev-asg</text>
+
+  <rect class="box" x="271" y="625" width="643" height="452" rx="11" fill="#eff9f8" stroke="#58a8a3"/>
+  <text class="group db-text" x="293" y="654">Приватные подсети · private-a и private-b</text>
+  <text class="small" x="293" y="677">Обе функции подключены к подсетям в eu-central-1a и eu-central-1b</text>
+
+  <!-- HTTP and shared data paths from the web tier. -->
+  <path class="flow web" d="M177 351H302"/>
+  <path class="flow web" d="M594 382V391H434V444"/>
+  <path class="flow web" d="M594 382V391H750V444"/>
+  <path class="flow db" d="M291 502H281V975H494"/>
+  <path class="flow web" d="M894 458H979V297H1066"/>
+  <path class="flow web" d="M979 297V231H1478V249"/>
+  <path class="flow web" d="M979 389H1066"/>
+  <path class="flow event" d="M1608 389H1688"/>
+
+  <!-- Scheduled invocations and writes to the same PostgreSQL database. -->
+  <path class="flow schedule" d="M1066 1032H968V866H385V814"/>
+  <path class="flow schedule" d="M1344 1084H1333V1107H1000V1133H677V1036"/>
+  <path d="M523 814V925M750 814V908H777V925" fill="none" stroke="#eff9f8" stroke-width="8"/>
+  <path class="flow db" d="M523 814V925"/>
+  <path class="flow db" d="M750 814V908H777V925"/>
+
+  <!-- SNS publishing, subscriptions, SQS processing and redrive. -->
+  <path class="flow event" d="M894 490H1066"/>
+  <path class="flow event redrive" d="M438 713V704H1003V514H1066"/>
+  <path class="flow event" d="M1378 481H1688"/>
+  <path class="flow event" d="M1218 543V660"/>
+  <path class="flow event" d="M1066 749H890"/>
+  <path class="flow event" d="M1141 772V840"/>
+  <path class="flow event redrive" d="M1309 840V772"/>
+
+  <rect class="box" x="32" y="312" width="145" height="78" rx="11" fill="#fff" stroke="#a4b4c4"/>
+  <text class="service" x="104" y="346" text-anchor="middle">Браузер</text>
+  <text class="small" x="104" y="370" text-anchor="middle">Пользователь</text>
+  <text class="small" x="232" y="338" text-anchor="middle">HTTP 80</text>
+
+  <rect class="box" x="302" y="311" width="584" height="71" rx="11" fill="#f7f3fc" stroke="#9b73c5"/>
+  <text class="service" x="594" y="342" text-anchor="middle">Application Load Balancer</text>
+  <text class="detail" x="594" y="366" text-anchor="middle">timecapsule-dev-alb · две зоны · target group /health</text>
+
+  <rect class="box" x="311" y="444" width="246" height="75" rx="9" fill="#fff" stroke="#bda36b"/>
+  <rect class="box" x="624" y="444" width="252" height="75" rx="9" fill="#fff" stroke="#bda36b"/>
+  <text class="service" x="330" y="475">app · eu-central-1a</text>
+  <text class="detail" x="330" y="500">nginx + PHP-FPM</text>
+  <text class="service" x="643" y="475">app · eu-central-1b</text>
+  <text class="detail" x="643" y="500">nginx + PHP-FPM</text>
+  <path class="flow web" d="M876 458H894"/>
+  <path class="flow event" d="M876 490H894"/>
+  <text class="small" x="312" y="540">Роль EC2 · доступ к S3, DynamoDB, SNS и SES</text>
+  <text class="detail" x="293" y="584">SSH через bastion · HTTP на app-серверах принимается от ALB</text>
+
+  <rect class="box" x="1066" y="249" width="251" height="91" rx="11" fill="#f3f8ee" stroke="#92b777"/>
+  <text class="service" x="1085" y="282">Amazon S3</text>
+  <text class="detail" x="1085" y="307">Вложения · приватный бакет</text>
+  <text class="small" x="1085" y="326">Выдача по presigned URL</text>
+
+  <rect class="box" x="1340" y="249" width="268" height="91" rx="11" fill="#faf3fc" stroke="#bf8acc"/>
+  <text class="service" x="1359" y="282">Amazon DynamoDB</text>
+  <text class="detail" x="1359" y="307">Общие сессии PHP · TTL</text>
+  <text class="small" x="1359" y="326">timecapsule-dev-sessions</text>
+  <text class="small" x="988" y="315">HTTPS</text>
+
+  <rect class="box" x="1066" y="356" width="542" height="64" rx="11" fill="#fff3fc" stroke="#c46bac"/>
+  <text class="service" x="1085" y="382">Amazon SES · ссылка на капсулу</text>
+  <text class="detail" x="1085" y="406">Send link → PHP на EC2 → ses:SendEmail · HTTPS</text>
+  <rect class="box" x="1688" y="356" width="193" height="64" rx="11" fill="#fff8fd" stroke="#c46bac"/>
+  <text class="service" x="1785" y="382" text-anchor="middle">Получатель</text>
+  <text class="small" x="1785" y="406" text-anchor="middle">Письмо со ссылкой</text>
+
+  <rect class="box" x="1066" y="431" width="312" height="112" rx="11" fill="#fff3fc" stroke="#c46bac"/>
+  <text class="service" x="1085" y="466">Amazon SNS · Standard</text>
+  <text class="detail" x="1085" y="494">timecapsule-dev-events</text>
+  <text class="small" x="1085" y="520">Запечатывания и записи OnSuccess</text>
+  <text class="tag event-text" x="980" y="480" text-anchor="middle">capsule.sealed</text>
+  <text class="tag event-text" x="687" y="696" text-anchor="middle">Служба Lambda · назначение OnSuccess</text>
+
+  <rect class="box" x="1688" y="442" width="193" height="82" rx="11" fill="#fff8fd" stroke="#c46bac"/>
+  <text class="service" x="1785" y="477" text-anchor="middle">Email</text>
+  <text class="small" x="1785" y="501" text-anchor="middle">Подписка SNS</text>
+  <text class="tag event-text" x="1529" y="470" text-anchor="middle">Только capsule.opened</text>
+  <text class="small event-text" x="1529" y="506" text-anchor="middle">MessageBody · opened_count &gt; 0</text>
+
+  <rect class="box" x="1066" y="660" width="312" height="112" rx="11" fill="#fff3fc" stroke="#c46bac"/>
+  <text class="service" x="1085" y="695">Amazon SQS · Standard</text>
+  <text class="detail" x="1085" y="723">timecapusle-dev-mail</text>
+  <text class="small" x="1085" y="749">Visibility timeout · 180 секунд</text>
+  <text class="tag event-text" x="1232" y="585">Только capsule.sealed</text>
+  <text class="small event-text" x="1232" y="607">MessageBody · Raw delivery</text>
+  <text class="small event-text" x="977" y="738" text-anchor="middle">SQS-триггер · 1 запись</text>
+
+  <rect class="box" x="1066" y="840" width="312" height="101" rx="11" fill="#fff7f4" stroke="#c58364"/>
+  <text class="service" x="1085" y="875">Amazon SQS · DLQ</text>
+  <text class="detail" x="1085" y="900">timecapsule-dev-mail-dlq</text>
+  <text class="small" x="1085" y="923">Возврат после исправления</text>
+  <text class="small event-text" x="1153" y="796">5 получений</text>
+  <text class="small event-text" x="1319" y="824">redrive</text>
+
+  <rect class="box" x="1410" y="660" width="198" height="112" rx="11" fill="#f2f6fb" stroke="#9db3c7"/>
+  <text class="service" x="1427" y="695">CloudWatch</text>
+  <text class="small" x="1427" y="722">Журналы Lambda</text>
+  <text class="small" x="1427" y="747">Метрики SQS и ALB</text>
+
+  <rect class="box" x="297" y="713" width="289" height="101" rx="11" fill="#fff8ef" stroke="#d5a46a"/>
+  <text class="service" x="315" y="745">AWS Lambda · opener</text>
+  <text class="detail" x="315" y="772">timecapsule-dev-opener</text>
+  <text class="small" x="315" y="795">Открывает и пишет уведомления</text>
+  <rect class="box" x="612" y="713" width="278" height="101" rx="11" fill="#fff8ef" stroke="#d5a46a"/>
+  <text class="service" x="630" y="745">AWS Lambda · mailer</text>
+  <text class="detail" x="630" y="772">timecapsule-dev-mailer</text>
+  <text class="small" x="630" y="795">Уведомления о запечатывании</text>
+  <text class="small schedule-text" x="856" y="854" text-anchor="middle">Асинхронный вызов</text>
+  <text class="small db-text" x="306" y="963">SQL из PHP</text>
+  <text class="small db-text" x="633" y="902" text-anchor="middle">PostgreSQL 5432 · TLS</text>
+
+  <rect class="box" x="494" y="925" width="360" height="111" rx="11" fill="#fff" stroke="#58a8a3"/>
+  <text class="service" x="513" y="958">Amazon RDS · PostgreSQL</text>
+  <text class="detail" x="513" y="985">timecapsule-dev-rds · Single-AZ в 1a</text>
+  <text class="small" x="513" y="1008">Route 53 · db.timecapsule.internal</text>
+  <text class="small" x="513" y="1027">Капсулы и уведомления</text>
+
+  <text class="group schedule-text" x="1066" y="978">Amazon EventBridge Scheduler</text>
+  <rect class="box" x="1066" y="990" width="256" height="98" rx="11" fill="#fff8ef" stroke="#d5a46a"/>
+  <text class="service" x="1085" y="1026">Открытие капсул</text>
+  <text class="detail" x="1085" y="1054">rate(1 minute)</text>
+  <text class="small" x="1085" y="1074">Гибкое окно выключено</text>
+  <rect class="box" x="1344" y="990" width="264" height="110" rx="11" fill="#fff8ef" stroke="#d5a46a"/>
+  <text class="service" x="1363" y="1026">Остановка RDS</text>
+  <text class="detail" x="1363" y="1054">23:00 · Europe/Chisinau</text>
+  <text class="small" x="1363" y="1078">Ежедневно</text>
+  <text class="small schedule-text" x="803" y="1155">AWS API · StopDBInstance</text>
+
+  <path class="flow web" d="M48 1222H83"/>
+  <text class="small" x="94" y="1227">Веб-запросы и API</text>
+  <path class="flow db" d="M306 1222H341"/>
+  <text class="small" x="352" y="1227">Подключения к PostgreSQL</text>
+  <path class="flow event" d="M642 1222H677"/>
+  <text class="small" x="688" y="1227">Публикация и доставка событий</text>
+  <path class="flow schedule" d="M1013 1222H1048"/>
+  <text class="small" x="1059" y="1227">Вызовы Scheduler</text>
+</svg>

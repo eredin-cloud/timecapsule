@@ -27,6 +27,7 @@ $routes = [
     ['POST', '#^/capsules$#',              'capsules_store'],
     ['GET',  '#^/capsules/(\d+)$#',        'capsules_show'],
     ['GET',  '#^/capsules/(\d+)/file$#',   'capsules_file'],
+    ['POST', '#^/capsules/(\d+)/send-link$#', 'capsules_send_link'],
     ['POST', '#^/capsules/(\d+)/delete$#', 'capsules_delete'],
     ['GET',  '#^/wall$#',                  'wall_index'],
     ['GET',  '#^/notifications$#',         'notifications_index'],

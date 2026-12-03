@@ -130,6 +130,7 @@ set in `docker-compose.yml`. The code reads every setting with `config()` in
 |---|---|---|
 | `APP_PORT` | `8080` | Documentation only. PHP does not listen on a port itself. |
 | `APP_URL` | `http://localhost:8080` | Public URL of the app |
+| `SES_FROM_EMAIL` | Optional | Verified SES sender that enables emailing links to opened public capsules. Set `APP_URL` to the URL recipients can reach. |
 | `APP_DEBUG` | `false` | `true` shows the error message on the 500 page |
 | `DB_HOST` | `localhost` | PostgreSQL host |
 | `DB_PORT` | `5432` | |
